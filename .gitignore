@@ -1,0 +1,10 @@
+# Arduino / AVR build artifacts
+out/
+*.lst
+*.elf
+*.eep
+*.hex
+*.bin
+*.o
+*.a
+build/
