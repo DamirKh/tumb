@@ -137,7 +137,7 @@ static void print_help(void)
 {
     out_P(PSTR("Thermostat v1.1\r\n"
                "Enter=state S=setpoint H=hysteresis F=force\r\n"
-               "https://github.com/DamirKh/tumb\r\n"));
+               "https://github.com/DamirKh/tumb/tree/main/digispark_thermostat\r\n"));
 }
 
 /* ------------------------------ SSR control ------------------------------ */

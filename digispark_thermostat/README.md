@@ -115,5 +115,5 @@ arduino-cli compile \
 micronucleus --run out/digispark_thermostat.ino.hex
 ```
 
-Текущий размер: 5944 байта Flash (влезает в 6012 байт под micronucleus),
+Текущий размер: 5976 байт Flash (влезает в 6012 байт под micronucleus),
 268 байт RAM.
