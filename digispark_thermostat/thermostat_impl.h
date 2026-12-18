@@ -11,6 +11,7 @@
  *   S          - prompt "Enter SETPOINT", type value with echo, Enter to apply
  *   H          - prompt "Enter HYSTERESYS", type value with echo, Enter to apply
  *   F          - toggle forced SSR ON (overrides thermostat), refresh state
+ *   ?          - show short help, firmware version and GitHub link
  *
  * Thermostat (when force is off):
  *   SSR ON  when T <= setpoint - hysteresis
@@ -51,6 +52,9 @@
 #define MAX_SP_DC       1250
 #define MIN_HYST_DC     1
 #define MAX_HYST_DC     100
+
+/* DS18B20 power-on reset value in scratchpad: 85.0 deg C (raw 0x0550). */
+#define DS18B20_POWERON_RAW 0x0550
 
 static int16_t  setpoint_dC = DEFAULT_SP_DC;
 static uint16_t hyst_dC     = DEFAULT_HYST_DC;
@@ -123,6 +127,13 @@ static void print_status(void)
 static void print_prompt(void)
 {
     out_P(mode == MODE_SET ? PSTR("Enter SETPOINT\r\n") : PSTR("Enter HYSTERESYS\r\n"));
+}
+
+static void print_help(void)
+{
+    out_P(PSTR("Thermostat v1.1\r\n"
+               "Enter=state S=setpoint H=hysteresis F=force\r\n"
+               "https://github.com/DamirKh/tumb\r\n"));
 }
 
 /* ------------------------------ SSR control ------------------------------ */
@@ -422,6 +433,8 @@ static void handle_byte(char c)
             force_on ^= 1;
             thermostat_update();
             print_status();
+        } else if (c == '?') {
+            print_help();
         }
     } else {
         if (c == 8 || c == 127) {
@@ -453,6 +466,8 @@ void setup()
     PORTB &= (uint8_t)~OUT_BIT;
     DDRB  |= OUT_BIT;
 
+    /* 1-Wire bus idle high with internal pull-up enabled (weak, ~20-50 kOhm;
+     * an external 4.7 kOhm pull-up to VCC is still required by DS18B20). */
     PORTB |= OW_BIT;
     DDRB  &= (uint8_t)~OW_BIT;
 
@@ -479,14 +494,17 @@ void loop()
                 next_attempt_ms = millis() + 1000UL;
             }
         }
-    } else if ((uint32_t)(now - conv_start_ms) >= 800UL) {
+    } else if ((uint32_t)(now - conv_start_ms) >= 1000UL) {
         int16_t raw = ds_read_raw();
-        if (raw != INT16_MIN) {
+        if (raw != INT16_MIN && raw != DS18B20_POWERON_RAW) {
             last_temp_dC = (int16_t)(((int32_t)raw * 10) / 16);
             temp_valid = 1;
             sensor_error = 0;
             error_count = 0;
         } else {
+            /* Sensor error or power-on 85.0 C: do not accept the reading.
+             * Restart conversion on the next loop; after 3 failures in a row
+             * report T=ERR and switch SSR off (fail-safe). */
             if (error_count < 3) error_count++;
             if (error_count >= 3) sensor_error = 1;
         }
