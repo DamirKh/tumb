@@ -8,8 +8,8 @@
  *
  * Console (USB CDC, 8N1):
  *   Enter      - refresh current state line
- *   S          - prompt "Enter SETPOINT", type value with echo, Enter to apply
- *   H          - prompt "Enter HYSTERESIS", type value with echo, Enter to apply
+ *   S          - prompt "Enter SETPOINT (-50.0..125.0)", type value with echo
+ *   H          - prompt "Enter HYSTERESIS (0.1..10.0)", type value with echo
  *   F          - toggle forced SSR ON (overrides thermostat), refresh state
  *   ?          - show short help, firmware version and GitHub link
  *
@@ -126,7 +126,11 @@ static void print_status(void)
 
 static void print_prompt(void)
 {
-    out_P(mode == MODE_SET ? PSTR("Enter SETPOINT\r\n") : PSTR("Enter HYSTERESIS\r\n"));
+    if (mode == MODE_SET) {
+        out_P(PSTR("Enter SETPOINT (-50.0..125.0)\r\n"));
+    } else {
+        out_P(PSTR("Enter HYSTERESIS (0.1..10.0)\r\n"));
+    }
 }
 
 static void print_help(void)
